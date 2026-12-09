@@ -15,6 +15,7 @@ import { View } from '@actual-app/components/view';
 import { useIsTestEnv } from '#hooks/useIsTestEnv';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
 
+import { ChristmasNav } from './ChristmasNav';
 import { NavRow } from './NavRow';
 import { QueryNav } from './QueryNav';
 
@@ -35,6 +36,7 @@ export function PrimaryNav() {
       <NavRow title={t('Budget')} Icon={SvgWallet} to="/budget" />
       <NavRow title={t('Reports')} Icon={SvgReports} to="/reports" />
       <QueryNav />
+      <ChristmasNav />
       <NavRow title={t('Schedules')} Icon={SvgCalendar3} to="/schedules" />
       <NavRow title={t('Payees')} Icon={SvgUserGroup} to="/payees" />
       <NavRow title={t('Rules')} Icon={SvgTuning} to="/rules" />

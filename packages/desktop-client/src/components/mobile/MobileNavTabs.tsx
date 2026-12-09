@@ -10,6 +10,7 @@ import {
   SvgCode,
   SvgCog,
   SvgCreditCard,
+  SvgGift,
   SvgPiggyBank,
   SvgReports,
   SvgStoreFront,
@@ -88,6 +89,12 @@ export function MobileNavTabs() {
         ]
       : []),
     {
+      name: t('Christmas'),
+      path: '/christmas',
+      style: navTabStyle,
+      Icon: SvgGift,
+    },
+    {
       name: t('Schedules'),
       path: '/schedules',
       style: navTabStyle,
@@ -122,6 +129,14 @@ export function MobileNavTabs() {
       Icon: SvgCog,
     },
   ];
+
+  // ktn: in November and December, Christmas takes the third slot of the
+  // always-visible row and Accounts moves into the drawer (docs/ktn/christmas.md).
+  if (isChristmasSeason()) {
+    const christmasIndex = navItems.findIndex(tab => tab.path === '/christmas');
+    const [christmasTab] = navItems.splice(christmasIndex, 1);
+    navItems.splice(COLUMN_COUNT - 1, 0, christmasTab);
+  }
 
   // Grow the sheet's height to fit however many rows the tabs need, so
   // optional tabs (e.g. Query, Bank Sync) never push later tabs like
@@ -314,4 +329,10 @@ function NavTab({ Icon: TabIcon, name, path, style, onClick }: NavTabProps) {
       {name}
     </NavLink>
   );
+}
+
+// ktn: the months when the Christmas tab sits in the always-visible row.
+function isChristmasSeason() {
+  const month = new Date().getMonth();
+  return month === 10 || month === 11;
 }

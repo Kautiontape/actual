@@ -8,6 +8,7 @@ import {
   SvgCode,
   SvgCog,
   SvgCreditCard,
+  SvgGift,
   SvgReports,
   SvgStoreFront,
   SvgTag,
@@ -72,6 +73,7 @@ export function PrimaryButtons() {
           )}
         </>
       )}
+      <Item title={t('Christmas')} Icon={SvgGift} to="/christmas" />
       <Item title={t('Schedules')} Icon={SvgCalendar3} to="/schedules" />
       <Item
         title={t('More')}

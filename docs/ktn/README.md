@@ -41,6 +41,7 @@ anchor commit).
 | Saved Queries                             | saved-queries.md       |
 | Rule amount action default                | rule-amount-default.md |
 | Rule groups                               | rule-groups.md         |
+| Christmas Shopping page                   | christmas.md           |
 | Dev environment                           | dev-env.md             |
 
 Retired: **migrations-idset** (validate applied migrations by id set instead of

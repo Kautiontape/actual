@@ -25,6 +25,8 @@ import { useDispatch, useSelector } from '#redux';
 import { UserAccessPage } from './admin/UserAccess/UserAccessPage';
 import { UserDirectoryPage } from './admin/UserDirectory/UserDirectoryPage';
 import { BankSyncStatus } from './BankSyncStatus';
+import { ChristmasPage } from './christmas/ChristmasPage';
+import { ChristmasSetup } from './christmas/ChristmasSetup';
 import { CommandBar } from './CommandBar';
 import { ContextMenu } from './ContextMenu';
 import { EnableBankingCallback } from './EnableBankingCallback';
@@ -278,6 +280,12 @@ export function FinancesApp() {
                       </>
                     )}
 
+                    <Route path="/christmas" element={<ChristmasPage />} />
+                    <Route
+                      path="/christmas/setup"
+                      element={<ChristmasSetup />}
+                    />
+
                     <Route
                       path="/budget"
                       element={
@@ -503,6 +511,7 @@ export function FinancesApp() {
                   {queryConsoleEnabled && (
                     <Route path="/query" element={<MobileNavTabs />} />
                   )}
+                  <Route path="/christmas" element={<MobileNavTabs />} />
                   <Route path="*" element={null} />
                 </Routes>
               </MobilePageHeaderProvider>

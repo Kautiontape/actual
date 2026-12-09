@@ -26,3 +26,5 @@ export type * from './transaction-filter';
 export type * from './user';
 export type * from './user-access';
 export type * from './tags';
+// ktn additions — keep last (fork-sync conflict avoidance)
+export type * from './christmas';

@@ -284,6 +284,28 @@ export type DbSavedQuery = {
   tombstone: 1 | 0;
 };
 
+export type DbGiftIdea = {
+  id: string;
+  category: string;
+  title: string;
+  url: string | null;
+  note: string | null;
+  amount: number | null;
+  bought_year: number | null;
+  paid: number | null;
+  transaction_id: string | null;
+  added_by: string | null;
+  created_at: string | null;
+  tombstone: 1 | 0;
+};
+
+export type DbGiftPerson = {
+  id: string;
+  included: number | null;
+  done_year: number | null;
+  tombstone: 1 | 0;
+};
+
 export type DbDashboardPage = {
   id: string;
   name: string;

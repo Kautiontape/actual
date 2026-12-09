@@ -72,7 +72,8 @@ export type SyncedPrefs = Partial<
     // ktn additions — keep last (fork-sync conflict avoidance)
     | `hide-scheduled-${string}`
     | `exclude-from-net-worth-${string}`
-    | `payment-source-${string}`,
+    | `payment-source-${string}`
+    | 'christmas-group',
     string
   >
 >;
@@ -114,6 +115,8 @@ export type LocalPrefs = Partial<{
   sidebarWidth: number;
   'mobile.showSpentColumn': boolean;
   'mobile.bankSyncProvidersCollapsed': boolean;
+  // ktn additions — keep last (fork-sync conflict avoidance)
+  'christmas.me': string;
 }>;
 
 export type Theme = 'light' | 'dark' | 'auto' | 'midnight' | string;
