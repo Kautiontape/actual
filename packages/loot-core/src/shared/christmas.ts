@@ -192,6 +192,13 @@ export type PersonStatus = 'done' | 'started' | 'ideas' | 'nothing';
 export type PersonSummary = {
   // left + spent: what this person's gifts are budgeted at for the season.
   budget: number;
+  // Ideas ticked as bought whose purchase is not in the budget yet, at the
+  // cost on the idea (see `pendingCost`).
+  pending: number;
+  // spent + pending: everything bought, whether or not the budget has it yet.
+  committed: number;
+  // left - pending: what is still free to spend.
+  remaining: number;
   // Sum of the estimates of ideas not bought yet.
   planned: number;
   // What would be left after buying every remaining idea.
@@ -204,11 +211,15 @@ export type PersonSummary = {
 export function summarizePerson({
   left,
   spent,
+  pending,
   ideas,
   isDone,
 }: {
+  // The category's expected December balance.
   left: number;
+  // What this season's purchases in the budget came to.
   spent: number;
+  pending: number;
   // This person's ideas for the season (see `seasonIdeas`).
   ideas: readonly GiftIdeaEntity[];
   isDone: boolean;
@@ -216,6 +227,7 @@ export function summarizePerson({
   const unbought = ideas.filter(idea => idea.bought_year == null);
   const boughtCount = ideas.length - unbought.length;
   const planned = unbought.reduce((sum, idea) => sum + (idea.amount ?? 0), 0);
+  const remaining = left - pending;
 
   let status: PersonStatus = 'nothing';
   if (isDone) {
@@ -228,8 +240,11 @@ export function summarizePerson({
 
   return {
     budget: left + spent,
+    pending,
+    committed: spent + pending,
+    remaining,
     planned,
-    afterPlanned: left - planned,
+    afterPlanned: remaining - planned,
     ideaCount: ideas.length,
     boughtCount,
     status,
@@ -239,8 +254,12 @@ export function summarizePerson({
 export type SeasonTotals = {
   peopleCount: number;
   doneCount: number;
+  // What is still free to spend: pending purchases are already taken off.
   left: number;
+  // Everything bought, pending purchases included.
   spent: number;
+  // The part of `spent` the budget has not seen yet.
+  pending: number;
   // True when any person's `left` is an estimate.
   isEstimate: boolean;
 };
@@ -249,15 +268,18 @@ export function summarizeSeason(
   people: ReadonlyArray<{
     left: number;
     spent: number;
+    pending: number;
     isEstimate: boolean;
     isDone: boolean;
   }>,
 ): SeasonTotals {
+  const pending = people.reduce((sum, p) => sum + p.pending, 0);
   return {
     peopleCount: people.length,
     doneCount: people.filter(p => p.isDone).length,
-    left: people.reduce((sum, p) => sum + p.left, 0),
-    spent: people.reduce((sum, p) => sum + p.spent, 0),
+    left: people.reduce((sum, p) => sum + p.left, 0) - pending,
+    spent: people.reduce((sum, p) => sum + p.spent, 0) + pending,
+    pending,
     isEstimate: people.some(p => p.isEstimate),
   };
 }
@@ -335,6 +357,24 @@ export function ideaCost(
     return idea.paid ?? idea.amount;
   }
   return idea.amount;
+}
+
+// What the ideas ticked as bought come to while no purchase in the budget
+// stands for them: the typed cost of each, falling back to its estimate. It
+// counts as spent until the purchase arrives and is matched. A ticked idea
+// with no cost on it adds nothing.
+export function pendingCost(
+  ideas: readonly GiftIdeaEntity[],
+  matches: { byIdea: ReadonlyMap<string, unknown> },
+): number {
+  let pending = 0;
+  for (const idea of ideas) {
+    if (idea.bought_year == null || matches.byIdea.has(idea.id)) {
+      continue;
+    }
+    pending += Math.max(0, ideaCost(idea, undefined) ?? 0);
+  }
+  return pending;
 }
 
 // Tidy a typed link for storage. A bare domain ("etsy.com/listing/1") gets

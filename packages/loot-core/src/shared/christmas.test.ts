@@ -12,6 +12,7 @@ import {
   linkHost,
   matchPurchases,
   normalizeUrl,
+  pendingCost,
   personName,
   resolvePeople,
   seasonIdeas,
@@ -283,6 +284,7 @@ describe('summarizePerson', () => {
     const summary = summarizePerson({
       left: 4926,
       spent: 3074,
+      pending: 0,
       isDone: false,
       ideas: [
         idea({ id: 'a', amount: 1800 }),
@@ -293,6 +295,9 @@ describe('summarizePerson', () => {
     });
     expect(summary).toEqual({
       budget: 8000,
+      pending: 0,
+      committed: 3074,
+      remaining: 4926,
       planned: 4300,
       afterPlanned: 626,
       ideaCount: 4,
@@ -301,8 +306,36 @@ describe('summarizePerson', () => {
     });
   });
 
+  it('counts a pending purchase as spent without changing the budget', () => {
+    const summary = summarizePerson({
+      left: 6644,
+      spent: 3356,
+      pending: 4698,
+      isDone: true,
+      ideas: [
+        idea({ id: 'a', bought_year: 2026, transaction_id: 't1' }),
+        idea({ id: 'b', bought_year: 2026, paid: 4698 }),
+        idea({ id: 'c', amount: 2500 }),
+      ],
+    });
+    expect(summary).toMatchObject({
+      budget: 10000,
+      pending: 4698,
+      committed: 8054,
+      remaining: 1946,
+      planned: 2500,
+      afterPlanned: -554,
+    });
+  });
+
   it('derives the status', () => {
-    const base = { left: 1000, spent: 0, ideas: [], isDone: false };
+    const base = {
+      left: 1000,
+      spent: 0,
+      pending: 0,
+      ideas: [],
+      isDone: false,
+    };
     expect(summarizePerson(base).status).toBe('nothing');
     expect(summarizePerson({ ...base, ideas: [idea({})] }).status).toBe(
       'ideas',
@@ -319,14 +352,15 @@ describe('summarizeSeason', () => {
   it('adds people up and flags any estimate', () => {
     expect(
       summarizeSeason([
-        { left: 100, spent: 50, isEstimate: false, isDone: true },
-        { left: 300, spent: 0, isEstimate: true, isDone: false },
+        { left: 100, spent: 50, pending: 30, isEstimate: false, isDone: true },
+        { left: 300, spent: 0, pending: 0, isEstimate: true, isDone: false },
       ]),
     ).toEqual({
       peopleCount: 2,
       doneCount: 1,
-      left: 400,
-      spent: 50,
+      left: 370,
+      spent: 80,
+      pending: 30,
       isEstimate: true,
     });
   });
@@ -426,6 +460,36 @@ describe('ideaCost', () => {
   it('is the estimate of an idea that is not bought, or nothing', () => {
     expect(ideaCost(idea({ amount: 2500, paid: 2000 }), undefined)).toBe(2500);
     expect(ideaCost(idea({}), undefined)).toBeNull();
+  });
+});
+
+describe('pendingCost', () => {
+  const purchases = [{ id: 't1', amount: -3356 }];
+
+  it('adds up bought ideas that have no purchase in the budget', () => {
+    const ideas = [
+      idea({ id: 'a', bought_year: 2026, transaction_id: 't1', paid: 3000 }),
+      idea({ id: 'b', bought_year: 2026, paid: 4698, amount: 4500 }),
+      idea({ id: 'c', bought_year: 2026, amount: 1200 }),
+      idea({ id: 'd', bought_year: 2026 }),
+      idea({ id: 'e', amount: 9900 }),
+    ];
+    expect(pendingCost(ideas, matchPurchases(ideas, purchases))).toBe(5898);
+  });
+
+  it('counts an idea again once its purchase is gone from the card', () => {
+    const ideas = [
+      idea({ id: 'a', bought_year: 2026, transaction_id: 'gone', paid: 3000 }),
+    ];
+    expect(pendingCost(ideas, matchPurchases(ideas, purchases))).toBe(3000);
+  });
+
+  it('is nothing when every bought idea is matched', () => {
+    const ideas = [
+      idea({ id: 'a', bought_year: 2026, transaction_id: 't1', paid: 3000 }),
+      idea({ id: 'b', bought_year: 2026, transaction_id: 't1', paid: 500 }),
+    ];
+    expect(pendingCost(ideas, matchPurchases(ideas, purchases))).toBe(0);
   });
 });
 

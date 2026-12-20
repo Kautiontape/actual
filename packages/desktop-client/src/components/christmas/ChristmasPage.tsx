@@ -32,7 +32,7 @@ export function ChristmasPage() {
 
   const toShop = view.people
     .filter(p => !p.isDone)
-    .sort((a, b) => b.left - a.left);
+    .sort((a, b) => b.summary.remaining - a.summary.remaining);
   const done = view.people
     .filter(p => p.isDone)
     .sort((a, b) => a.name.localeCompare(b.name));

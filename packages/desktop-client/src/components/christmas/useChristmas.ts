@@ -7,6 +7,7 @@ import {
   estimateDecember,
   isPersonDone,
   matchPurchases,
+  pendingCost,
   personName,
   resolvePeople,
   seasonIdeas,
@@ -49,10 +50,13 @@ export type PersonView = {
   // This device's owner: the card stays wrapped.
   isMe: boolean;
   isDone: boolean;
-  // Expected December balance; `isEstimate` when part of it is a guess.
+  // Expected December balance; `isEstimate` when part of it is a guess. What
+  // is still free to spend is `summary.remaining`.
   left: number;
   isEstimate: boolean;
   savedNow: number;
+  // What the purchases in the budget came to. Everything bought, ticked ideas
+  // without a purchase included, is `summary.committed`.
   spent: number;
   ideas: GiftIdeaEntity[];
   purchases: Purchase[];
@@ -184,6 +188,8 @@ export function useChristmas(): ChristmasView {
         const personPurchases = purchases.filter(
           p => p.category === category.id,
         );
+        const matches = matchPurchases(personIdeas, personPurchases);
+        const pending = pendingCost(personIdeas, matches);
         return {
           id: category.id,
           name: personName(category.name),
@@ -195,10 +201,11 @@ export function useChristmas(): ChristmasView {
           spent: personSpent,
           ideas: personIdeas,
           purchases: personPurchases,
-          matches: matchPurchases(personIdeas, personPurchases),
+          matches,
           summary: summarizePerson({
             left: december.amount,
             spent: personSpent,
+            pending,
             ideas: personIdeas,
             isDone,
           }),
@@ -230,7 +237,9 @@ export function useChristmas(): ChristmasView {
     hidden: groupId
       ? resolved.hidden.map(c => ({ id: c.id, name: personName(c.name) }))
       : [],
-    totals: summarizeSeason(people),
+    totals: summarizeSeason(
+      people.map(person => ({ ...person, pending: person.summary.pending })),
+    ),
     spare: leftOut.reduce((sum, c) => sum + Math.max(c.balance, 0), 0),
     me: me || undefined,
     names,

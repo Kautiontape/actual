@@ -9,6 +9,7 @@ import { SvgAdd } from '@actual-app/components/icons/v1';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { ideaCost } from '@actual-app/core/shared/christmas';
 
 import { FinancialText } from '#components/FinancialText';
 import { useFormat } from '#hooks/useFormat';
@@ -61,11 +62,18 @@ export function PersonDetail({
     </Text>
   );
 
-  const { planned, afterPlanned } = person.summary;
+  const { planned, afterPlanned, pending } = person.summary;
   const { matches } = person;
   const hasMatches = matches.byPurchase.size > 0;
-  const hasUnmatchedBought = person.ideas.some(
-    idea => idea.bought_year != null && !matches.byIdea.has(idea.id),
+  // A ticked idea is counted at its own cost while a purchase nobody has
+  // named sits on the card: the two may be the same gift.
+  const mayCountTwice = pending > 0 && matches.unmatched.length > 0;
+  // Ticked with neither a purchase nor a cost: nothing to count it at.
+  const hasBoughtWithoutCost = person.ideas.some(
+    idea =>
+      idea.bought_year != null &&
+      !matches.byIdea.has(idea.id) &&
+      ideaCost(idea, undefined) == null,
   );
 
   let outlook: ReactNode = null;
@@ -108,6 +116,14 @@ export function PersonDetail({
       >
         <View style={{ flex: '1 1 240px', gap: 2 }}>
           {outlook}
+          {pending > 0 && (
+            <FinancialText style={{ fontSize: 13 }}>
+              {t(
+                '{{amount}} is ticked as bought and not in the budget yet. It is counted as spent.',
+                { amount: format(pending, 'financial') },
+              )}
+            </FinancialText>
+          )}
           {person.isEstimate && (
             <FinancialText style={{ fontSize: 13, color: quietText }}>
               {t(
@@ -194,6 +210,14 @@ export function PersonDetail({
           ? t('Other purchases from the budget this year')
           : t('Bought from the budget this year'),
       )}
+      {mayCountTwice && (
+        <Text style={{ fontSize: 13, color: quietText, padding: '4px 0' }}>
+          <Trans>
+            If one of these is for an idea already ticked as bought, match them
+            so it is counted once.
+          </Trans>
+        </Text>
+      )}
       <PurchaseList
         purchases={matches.unmatched}
         totalCount={person.purchases.length}
@@ -212,11 +236,11 @@ export function PersonDetail({
           })
         }
       />
-      {hasUnmatchedBought && (
+      {hasBoughtWithoutCost && (
         <Text style={{ fontSize: 12, color: quietText, marginTop: 6 }}>
           <Trans>
-            The money left changes when a purchase reaches the budget, not when
-            an idea is ticked.
+            A ticked idea with no cost on it does not change the money left. Use
+            Edit to say what it cost.
           </Trans>
         </Text>
       )}

@@ -59,7 +59,10 @@ export function WrappedCard({ person, onPeek }: WrappedCardProps) {
           {person.isDone ? t('done') : t('not done yet')}
         </Text>
       </View>
-      <LeftAmount left={person.left} isEstimate={person.isEstimate} />
+      <LeftAmount
+        left={person.summary.remaining}
+        isEstimate={person.isEstimate}
+      />
       <Button
         onPress={onPeek}
         style={{ minHeight: isNarrowWidth ? 40 : undefined }}

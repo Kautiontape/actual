@@ -74,10 +74,14 @@ export function PersonRow({
   const isPlanOver =
     !person.isDone && summary.planned > 0 && summary.afterPlanned < 0;
 
-  const spentShare =
+  // The bar is filled solid for what the budget has seen and lighter for what
+  // is ticked as bought but not there yet.
+  const share = (amount: number) =>
     summary.budget > 0
-      ? Math.min(100, Math.max(0, (person.spent / summary.budget) * 100))
+      ? Math.min(100, Math.max(0, (amount / summary.budget) * 100))
       : 0;
+  const spentShare = share(person.spent);
+  const pendingShare = Math.max(0, share(summary.committed) - spentShare);
 
   const budgetFormat = person.isEstimate
     ? 'financial-no-decimals'
@@ -87,20 +91,24 @@ export function PersonRow({
   // left to spend.
   let amount: ReactNode;
   let amountNote: ReactNode;
-  if (person.isDone && person.left >= 0) {
+  if (person.isDone && summary.remaining >= 0) {
     amount = (
       <FinancialText style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-        {t('{{amount}} spent', { amount: format(person.spent, 'financial') })}
+        {t('{{amount}} spent', {
+          amount: format(summary.committed, 'financial'),
+        })}
       </FinancialText>
     );
     amountNote =
-      person.left > 0
+      summary.remaining > 0
         ? t('{{amount}} left over', {
-            amount: format(person.left, budgetFormat),
+            amount: format(summary.remaining, budgetFormat),
           })
         : t('of {{amount}}', { amount: format(summary.budget, budgetFormat) });
   } else {
-    amount = <LeftAmount left={person.left} isEstimate={person.isEstimate} />;
+    amount = (
+      <LeftAmount left={summary.remaining} isEstimate={person.isEstimate} />
+    );
     amountNote = t('of {{amount}}', {
       amount: format(summary.budget, budgetFormat),
     });
@@ -170,6 +178,14 @@ export function PersonRow({
             }}
           >
             {line}
+            {!isNarrowWidth && summary.pending > 0 && (
+              <>
+                {' · '}
+                {t('{{amount}} not in the budget yet', {
+                  amount: format(summary.pending, 'financial'),
+                })}
+              </>
+            )}
             {isPlanOver && (
               <Text style={{ color: theme.errorText }}>
                 {' · '}
@@ -203,6 +219,7 @@ export function PersonRow({
                 marginTop: 4,
                 borderRadius: 2,
                 overflow: 'hidden',
+                flexDirection: 'row',
                 backgroundColor: theme.tableBorder,
               }}
             >
@@ -211,6 +228,14 @@ export function PersonRow({
                   width: `${spentShare}%`,
                   height: '100%',
                   backgroundColor: quietText,
+                }}
+              />
+              <View
+                style={{
+                  width: `${pendingShare}%`,
+                  height: '100%',
+                  backgroundColor: quietText,
+                  opacity: 0.45,
                 }}
               />
             </View>

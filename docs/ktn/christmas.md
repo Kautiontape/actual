@@ -23,6 +23,12 @@ offered as its name.
 A match to a transaction that is later deleted, recategorized or re-dated out
 of the season stops counting on its own.
 
+An idea ticked as bought with no purchase matched to it is "pending": it
+counts as spent at the cost on the idea (typed cost, else the estimate) and
+comes off the money left, on the person's row, the page totals and the order
+of the list. The category's budget figure is unchanged, and the row's bar
+draws the pending part lighter. A ticked idea with no cost counts for nothing.
+
 Ideas and per-person state live in two synced tables, `gift_ideas` and
 `gift_people`, added by one additive SQL migration. The Christmas group is the
 synced pref `christmas-group`; "which one is you" is the local pref
@@ -47,7 +53,9 @@ Queries to be the friction (`FinancesApp.tsx`, the AQL schema, `main.ts`,
 stay additive and keep a present-day id.
 **Known gaps:** Matching an idea to its purchase is done by hand (tick the idea
 and pick the purchase, or "Add to ideas" on a purchase); nothing is guessed
-from payee or amount. When several ideas share one purchase, each keeps its
+from payee or amount. So when the purchase for a pending idea
+reaches the budget it is counted twice until the two are matched; the open
+card says so while a pending idea and an unnamed purchase are both on it. When several ideas share one purchase, each keeps its
 own typed cost. Envelope budgets only. The banner uses fixed colors (`festive.ts`)
 because it is drawn the same in every theme; everything else uses theme tokens.
 **Upstream potential:** No — a household-specific page; stays fork-only.
